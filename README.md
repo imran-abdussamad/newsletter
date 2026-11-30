@@ -83,8 +83,8 @@ The current Express application mounts these routes:
 | `GET` | `/auth/me` | Bearer token | Return the authenticated user |
 | `GET` | `/contact` | Bearer token | List the authenticated user's contacts |
 | `POST` | `/contact` | Bearer token | Create a contact and upload a photo |
-| `GET` | `/contact/:id` | Currently public in the route definition | Fetch a contact by ID |
-| `PATCH` | `/contact/:id` | Currently public in the route definition | Update a contact |
+| `GET` | `/contact/:id` | Bearer token | Fetch a contact owned by the authenticated user |
+| `PATCH` | `/contact/:id` | Bearer token | Update a contact owned by the authenticated user |
 | `GET` | `/reminder` | Bearer token | List the authenticated user's reminders |
 | `POST` | `/reminder` | Bearer token | Create a reminder |
 | `PATCH` | `/reminder/:id` | Bearer token | Update a reminder |
@@ -107,7 +107,7 @@ The `package.json` test command is currently a placeholder that exits with an er
 
 - Database, JWT, Cloudinary and VAPID credentials are read from environment variables rather than embedded in source files.
 - Rotate any credentials that were previously committed to this repository. Removing a value from the latest source does not remove it from Git history.
-- Review the contact-by-ID GET and PATCH routes: they are currently public in the route definitions and should be protected and scoped to the authenticated user before public deployment.
+- Contact-by-ID GET and PATCH routes now require authentication and scope lookups to the authenticated user's records. Add automated ownership tests before public deployment.
 - Review the push subscription and scheduling routes before exposing them publicly; they currently do not require authentication.
 - Add automated tests for authentication, contact ownership, reminder ownership, uploads and push scheduling.
 
