@@ -10,7 +10,7 @@ exports.createReminder = async (req, res) => {
       title: req.body.title,
       channel: req.body.channel,
       contact: req.body.contact,
-      user: req.body.user,
+      user: req.user._id,
       fullName: req.body.fullName,
     });
 
