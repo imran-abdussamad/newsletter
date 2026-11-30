@@ -3,11 +3,10 @@ dotenv.config();
 
 const port = process.env.PORT || 3000;
 const connectDB = require("./src/db");
-const app = require("./src/index");
-
 const startServer = async () => {
   try {
     await connectDB();
+    const app = require("./src/index");
     app.listen(port, () => {
       console.log(`Server listening on port ${port}`);
     });
