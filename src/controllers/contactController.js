@@ -75,36 +75,53 @@ exports.getAllContacts = async (req, res) => {
 };
 exports.getAsingleContact = async (req, res) => {
   try {
-    const id = req.params.id;
-    const contac = await contact.findById({ _id: id });
-    res.status(200).json({ data: contac });
+    const contac = await contact.findOne({
+      _id: req.params.id,
+      user: req.user._id,
+    });
+
+    if (!contac) {
+      return res.status(404).json({ message: "Contact not found" });
+    }
+
+    return res.status(200).json({ data: contac });
   } catch (error) {
-    res.status(400).json({ error });
+    return res.status(500).json({ message: "Unable to retrieve contact" });
   }
 };
 
 exports.updateContact = async (req, res) => {
-  const { name, company, email, phone, notes } = req.body;
-
-  const candidatecontact = await contact.findOne({
-    _id: req.params.id,
-    user: req.user._id,
-  });
-
-  if (!candidatecontact) {
-    res.send({
-      status: "erorr",
-      message: "contact not found",
+  try {
+    const candidateContact = await contact.findOne({
+      _id: req.params.id,
+      user: req.user._id,
     });
-  }
-  if (name) candidatecontact.name = name;
-  if (company) candidatecontact.company = company;
-  if (email) candidatecontact.email = email;
-  if (phone) candidatecontact.phone = phone;
-  if (notes) candidatecontact.notes = notes;
 
-  const updatedContact = await candidatecontact.save();
-  res.send(updatedContact);
+    if (!candidateContact) {
+      return res.status(404).json({ message: "Contact not found" });
+    }
+
+    const allowedUpdates = [
+      "fullName",
+      "company",
+      "role",
+      "email",
+      "phone",
+      "notes",
+      "priority",
+    ];
+
+    for (const field of allowedUpdates) {
+      if (req.body[field] !== undefined) {
+        candidateContact[field] = req.body[field];
+      }
+    }
+
+    const updatedContact = await candidateContact.save();
+    return res.status(200).json({ data: updatedContact });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to update contact" });
+  }
 };
 
 exports.getAllContactsForAUser = async (req, res) => {
