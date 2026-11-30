@@ -5,8 +5,16 @@ const port = process.env.PORT || 3000;
 const connectDB = require("./src/db");
 const app = require("./src/index");
 
-connectDB();
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(port, () => {
+      console.log(`Server listening on port ${port}`);
+    });
+  } catch (error) {
+    console.error("Unable to start server:", error.message);
+    process.exit(1);
+  }
+};
 
-app.listen(port, () => {
-  console.log("Hello world");
-});
+startServer();
