@@ -27,28 +27,37 @@ app.use(express.json());
 
 // /////////////////////
 
-// REPLACE THESE with the keys you generated
-const publicVapidKey =
-  "BOKn7rqp9YlAyqCCfJ4cagNlam2OucC27i2DzNj2ZPH8JuELQvC3siNX6us60L3vxQqTbgNAXoOC6taBG7wO7to";
-const privateVapidKey = "t-tGHFaMbxSDbZOWnQmyDBHLPVI4s3yz6RmkWnJR3ys";
+const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
+const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
+const pushConfigured = Boolean(publicVapidKey && privateVapidKey);
 
-webpush.setVapidDetails(
-  "mailto:imranabdussamad35@gmail.com",
-  publicVapidKey,
-  privateVapidKey
-);
+if (pushConfigured) {
+  webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT || "mailto:admin@example.com",
+    publicVapidKey,
+    privateVapidKey
+  );
+} else {
+  console.warn("Web Push is disabled: configure VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY");
+}
 
 // In a real app, store this subscription in a database!
 let userSubscription = null;
 
 // 1. Route for the frontend to send the "Subscription Object"
 app.post("/subscribe", (req, res) => {
+  if (!pushConfigured) {
+    return res.status(503).json({ error: "Web Push is not configured on this server." });
+  }
   userSubscription = req.body;
   res.status(201).json({});
 });
 
 // 2. Route to schedule a notification
 app.post("/schedule-push", (req, res) => {
+  if (!pushConfigured) {
+    return res.status(503).json({ error: "Web Push is not configured on this server." });
+  }
   const { time, message } = req.body; // 'time' should be a JS Date string
 
   if (!userSubscription) {
