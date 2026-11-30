@@ -4,8 +4,18 @@ const bcrypt = require("bcrypt");
 const userModel = require("../models/user");
 const { promisify } = require("util");
 
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters");
+  }
+  return secret;
+};
+
 const createSendToken = (user, statusCode, res) => {
-  const token = jwt.sign(user._id);
+  const token = jwt.sign({ userId: user._id }, getJwtSecret(), {
+    expiresIn: "2h",
+  });
   res.cookie("jwt", token, {
     secure: true,
     httpOnly: true,
@@ -19,7 +29,7 @@ exports.signUp = async (req, res) => {
 
     const token = jwt.sign(
       { id: newUser._id },
-      "super_secret_key_from_Imran_FIRST_k07",
+      getJwtSecret(),
       {
         expiresIn: "1h", // Token expires in 1 hour
         algorithm: "HS256", // Using HMAC SHA256
@@ -37,10 +47,11 @@ exports.login = async (req, res) => {
     const email = req.body.email;
     const password = req.body.password;
 
-    if (!email || !password)
-      res
+    if (!email || !password) {
+      return res
         .status(401)
-        .json({ statusCode: 401, message: "password or email required" });
+        .json({ statusCode: 401, message: "Email and password are required" });
+    }
 
     const user = await userModel.findOne({ email }).select("+password");
     if (!user) {
@@ -52,16 +63,16 @@ exports.login = async (req, res) => {
     console.log(isCorrectPassword);
 
     if (!isCorrectPassword) {
-      res
+      return res
         .status(401)
-        .json({ statusCode: 401, message: "password is not correct" });
+        .json({ statusCode: 401, message: "Invalid email or password" });
     }
 
     const userdata = await userModel.findOne({ email }).select("-password");
 
     const token = jwt.sign(
       { userId: user._id },
-      "super_secret_key_from_Imran_FIRST_k07",
+      getJwtSecret(),
       {
         expiresIn: "2hr",
       }
@@ -85,21 +96,25 @@ exports.protect = async (req, res, next) => {
     ) {
       token = req.headers.authorization.split(" ")[1];
     }
-    if (token === null) return res.send("401 eror");
+    if (!token) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
 
     const decoded = await promisify(jwt.verify)(
       token,
-      "super_secret_key_from_Imran_FIRST_k07"
+      getJwtSecret()
     );
 
     const freshUser = await userModel.findById(decoded.userId);
 
-    if (!freshUser) res.status(401).json({ message: "dumb user logged out" });
+    if (!freshUser) {
+      return res.status(401).json({ message: "User no longer exists" });
+    }
 
     req.user = freshUser;
     next();
   } catch (error) {
-    return res.json({ message: error });
+    return res.status(401).json({ message: "Invalid or expired authentication token" });
   }
 };
 exports.getAUser = async (req, res) => {

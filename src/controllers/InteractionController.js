@@ -6,13 +6,15 @@ const bodyParser = require("body-parser");
 const app = express();
 app.use(bodyParser.json());
 
-// REPLACE THESE with the keys you generated
-const publicVapidKey =
-  "BOKn7rqp9YlAyqCCfJ4cagNlam2OucC27i2DzNj2ZPH8JuELQvC3siNX6us60L3vxQqTbgNAXoOC6taBG7wO7to";
-const privateVapidKey = "t-tGHFaMbxSDbZOWnQmyDBHLPVI4s3yz6RmkWnJR3ys";
+const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
+const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
+
+if (!publicVapidKey || !privateVapidKey) {
+  throw new Error("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be configured");
+}
 
 webpush.setVapidDetails(
-  "mailto:imranabdussamad35@gmail.com",
+  process.env.VAPID_SUBJECT || "mailto:admin@example.com",
   publicVapidKey,
   privateVapidKey
 );

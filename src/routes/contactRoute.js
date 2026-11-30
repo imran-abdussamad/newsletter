@@ -15,7 +15,7 @@ router
   .route("/")
   .post(protect, UploadContactPhoto, createContact)
   .get(protect, getAllContactsForAUser);
-router.get("/:id", getAsingleContact);
-router.patch("/:id", updateContact);
+router.get("/:id", protect, getAsingleContact);
+router.patch("/:id", protect, updateContact);
 
 module.exports = router;
